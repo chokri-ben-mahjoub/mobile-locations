@@ -1,6 +1,6 @@
-import type { Contract, ContractRow, Dashboard } from './api';
+import { saveFile, type Contract, type ContractDetail, type ContractRow, type Dashboard } from './api';
 import { toast } from './components/Toast';
-import { fullDate, monthName, percent } from './format';
+import { monthName, percent } from './format';
 import { t } from './i18n';
 
 /** Partage un texte par l'appareil (WhatsApp, SMS…), ou le copie si l'appareil ne sait pas partager. */
@@ -13,16 +13,34 @@ export async function shareText(text: string): Promise<void> {
   await navigator.clipboard.writeText(text).then(() => toast(t('Texte copié.')), () => toast(t('Copie impossible.')));
 }
 
-export const receipt = (c: Contract, month: string, amount: string, paidOn: string) => [
-  t('QUITTANCE DE LOYER'),
-  '─────────────────',
-  `${t('Période')} : ${monthName(month)}`,
-  `${t('Locataire')} : ${c.tenantName}`,
-  `${t('Local')} : ${c.unitNumber}`,
-  `${t('Montant reçu')} : ${amount}`,
-  `${t('Date de paiement')} : ${fullDate(paidOn)}`,
+/** Partage un fichier par l'appareil, ou l'enregistre si l'appareil ne sait pas partager les fichiers. */
+export async function shareFile(file: File): Promise<void> {
+  if (!navigator.canShare?.({ files: [file] })) return saveFile(file, file.name);
+  await navigator.share({ files: [file] }).catch((error: unknown) => {
+    // Fenêtre refermée : rien à faire. Partage refusé par le navigateur : le fichier est enregistré.
+    if (!(error instanceof DOMException && error.name === 'AbortError')) saveFile(file, file.name);
+  });
+}
+
+/** Mois suivis dont le loyer n'est pas encaissé, du plus récent au plus ancien. */
+export const unpaidMonths = (c: ContractDetail) => c.months.filter((month) => !c.payments.some((p) => p.month === month));
+
+/** Conversation WhatsApp avec le message prêt ; sans numéro, WhatsApp fait choisir le contact. */
+export function whatsappLink(phone: string, text: string): string {
+  const digits = phone.replace(/[^\d+]/g, '').replace(/^(\+|00)/, '');
+  // Un numéro à 8 chiffres est tunisien.
+  return `https://wa.me/${digits.length === 8 ? `216${digits}` : digits}?text=${encodeURIComponent(text)}`;
+}
+
+export const reminder = (c: Contract, months: string[], money: (n: number) => string, ownerName: string) => [
+  t('Bonjour {name},', { name: c.tenantName }),
   '',
-  t('Je soussigné(e) reconnais avoir reçu la somme ci-dessus au titre du loyer de la période indiquée.'),
+  t('Sauf erreur de notre part, le loyer du local {unit} reste à régler :', { unit: c.unitNumber }),
+  ...months.map((month) => `• ${monthName(month)} : ${money(c.monthlyAmount)}`),
+  ...(months.length > 1 ? [`${t('Total')} : ${money(c.monthlyAmount * months.length)}`] : []),
+  '',
+  t('Si vous avez déjà payé, ne tenez pas compte de ce message. Merci.'),
+  ...(ownerName ? [ownerName] : []),
 ].join('\n');
 
 export function monthReport(stats: Dashboard, contracts: ContractRow[], money: (n: number) => string): string {

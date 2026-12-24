@@ -8,7 +8,7 @@ export const useDashboard = () => useQuery({ queryKey: ['dashboard'], queryFn: (
 
 export function useSettings(): Settings {
   const { data } = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') });
-  return data ?? { reminderLeadMonths: 1, currency: 'TND' };
+  return data ?? { reminderLeadMonths: 1, currency: 'TND', ownerName: '' };
 }
 export function useMoney(): (value: number) => string {
   const { currency } = useSettings();

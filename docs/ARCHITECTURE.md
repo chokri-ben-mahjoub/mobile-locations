@@ -26,7 +26,7 @@ erDiagram
 | `rent_payments` | une ligne par contrat et par mois payé |
 | `utility_bills` | une ligne par contrat, compteur (STEG ou SONEDE) et mois réglé |
 | `attachments` | photos et PDF, 2 Mo au maximum, 20 par contrat |
-| `settings` | délai de rappel et devise (une seule ligne) |
+| `settings` | délai de rappel, devise et nom du propriétaire (une seule ligne) |
 
 Schéma complet : [`db/migrations/001_init.sql`](../db/migrations/001_init.sql). Une évolution s'écrit dans un nouveau fichier numéroté, jamais dans un fichier déjà appliqué.
 

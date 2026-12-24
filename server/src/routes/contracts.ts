@@ -5,7 +5,7 @@ import { now } from '../clock.js';
 import { transaction } from '../db/pool.js';
 import { HttpError } from '../errors.js';
 import { trackedMonths } from '../stats.js';
-import { amount, billType, isoDate, month, uuid } from '../validation.js';
+import { amount, billType, isoDate, month, phone, uuid } from '../validation.js';
 
 const meter = z.string().trim().max(60).nullish().transform((v) => v || null);
 const contractSchema = z.object({
@@ -14,16 +14,18 @@ const contractSchema = z.object({
   startDate: isoDate, endDate: isoDate, monthlyAmount: amount,
   stegMeter: meter, sonedeMeter: meter,
   notes: z.string().trim().max(5000).default(''),
+  // Absent d'une page ouverte avant la mise à jour : le numéro enregistré est gardé.
+  phone: phone.optional(),
 }).refine((c) => c.endDate >= c.startDate, 'La date de fin doit suivre la date de début.');
 const paymentSchema = z.object({ amount, paidOn: isoDate });
 const billSchema = z.object({ amount: amount.nullish().transform((v) => v ?? null), paidOn: isoDate });
 
 const COLUMNS = `c.id, c.tenant_name AS "tenantName", c.unit_number AS "unitNumber", c.start_date AS "startDate",
   c.end_date AS "endDate", c.monthly_amount::float8 AS "monthlyAmount", c.steg_meter AS "stegMeter",
-  c.sonede_meter AS "sonedeMeter", c.notes, c.archived, c.vacated_on AS "vacatedOn"`;
+  c.sonede_meter AS "sonedeMeter", c.notes, c.phone, c.archived, c.vacated_on AS "vacatedOn"`;
 
 const values = (c: z.infer<typeof contractSchema>) =>
-  [c.tenantName, c.unitNumber, c.startDate, c.endDate, c.monthlyAmount, c.stegMeter, c.sonedeMeter, c.notes];
+  [c.tenantName, c.unitNumber, c.startDate, c.endDate, c.monthlyAmount, c.stegMeter, c.sonedeMeter, c.notes, c.phone];
 
 export function contractsRouter(pool: pg.Pool): Router {
   const router = Router();
@@ -74,8 +76,8 @@ export function contractsRouter(pool: pg.Pool): Router {
 
   router.post('/', async (req, res) => {
     const { rows } = await pool.query(
-      `INSERT INTO contracts (tenant_name, unit_number, start_date, end_date, monthly_amount, steg_meter, sonede_meter, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      `INSERT INTO contracts (tenant_name, unit_number, start_date, end_date, monthly_amount, steg_meter, sonede_meter, notes, phone)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, '')) RETURNING id`,
       values(contractSchema.parse(req.body)),
     );
     res.status(201).json(rows[0]);
@@ -84,7 +86,7 @@ export function contractsRouter(pool: pg.Pool): Router {
   router.put('/:id', async (req, res) => {
     const { rowCount } = await pool.query(
       `UPDATE contracts SET tenant_name = $2, unit_number = $3, start_date = $4, end_date = $5, monthly_amount = $6,
-              steg_meter = $7, sonede_meter = $8, notes = $9 WHERE id = $1`,
+              steg_meter = $7, sonede_meter = $8, notes = $9, phone = coalesce($10, phone) WHERE id = $1`,
       [uuid.parse(req.params.id), ...values(contractSchema.parse(req.body))],
     );
     if (!rowCount) throw new HttpError(404, 'Contrat introuvable.');

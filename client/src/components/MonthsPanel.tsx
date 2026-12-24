@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import type { ContractDetail, Payment } from '../api';
+import { useMutation } from '@tanstack/react-query';
+import { saveFile, type ContractDetail, type Payment } from '../api';
 import { fullDate, monthName, shortMonthYear, today } from '../format';
 import { t } from '../i18n';
 import { useMoney, usePay, useSettings, useUnpay, type Item } from '../queries';
-import { receipt, shareText } from '../share';
+import { receiptPdf } from '../pdf';
+import { shareFile } from '../share';
 import Icon from './Icon';
 import { toast } from './Toast';
 import { Alert, Modal } from './ui';
 
 /** Montant et date d'un mois déjà payé ; quittance et annulation. */
 function EditMonth({ contract, item, payment, onClose }: { contract: ContractDetail; item: Item; payment: Payment; onClose: () => void }) {
-  const { currency } = useSettings();
+  const { currency, ownerName } = useSettings();
   const money = useMoney();
   const pay = usePay();
   const unpay = useUnpay();
   const target = { id: contract.id, item, month: payment.month };
+  const pdf = useMutation({
+    meta: { inline: true },
+    mutationFn: async (deliver: (file: File) => unknown) => {
+      await deliver(await receiptPdf({ contract, month: payment.month, amount: money(payment.amount ?? 0), paidOn: payment.paidOn, ownerName }));
+    },
+  });
   return (
     <Modal title={monthName(payment.month)} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => {
@@ -23,7 +31,7 @@ function EditMonth({ contract, item, payment, onClose }: { contract: ContractDet
         const amount = String(data.get('amount'));
         pay.mutate({ ...target, amount: amount === '' ? null : Number(amount), paidOn: String(data.get('paidOn')) }, { onSuccess: onClose });
       }}>
-        <Alert>{pay.error?.message ?? unpay.error?.message}</Alert>
+        <Alert>{pay.error?.message ?? unpay.error?.message ?? pdf.error?.message}</Alert>
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className="label">{t('Montant payé')} ({currency})</span>
             <input className="input" name="amount" type="number" min="0" step="0.001" inputMode="decimal" defaultValue={payment.amount ?? ''} required={item === 'rent'} />
@@ -36,9 +44,14 @@ function EditMonth({ contract, item, payment, onClose }: { contract: ContractDet
       </form>
       <div className="mt-3 grid gap-2">
         {item === 'rent' && (
-          <button type="button" className="btn-ghost" onClick={() => shareText(receipt(contract, payment.month, money(payment.amount ?? 0), payment.paidOn))}>
-            <Icon name="share" className="size-4" />{t('Partager la quittance')}
-          </button>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button" className="btn-ghost" disabled={pdf.isPending} onClick={() => pdf.mutate((file) => saveFile(file, file.name))}>
+              <Icon name="download" className="size-4" />{t('Quittance PDF')}
+            </button>
+            <button type="button" className="btn-ghost" disabled={pdf.isPending} onClick={() => pdf.mutate(shareFile)}>
+              <Icon name="share" className="size-4" />{t('Partager la quittance')}
+            </button>
+          </div>
         )}
         <button type="button" className="btn-danger" disabled={unpay.isPending} onClick={() => unpay.mutate(target, { onSuccess: onClose })}>{t('Annuler ce paiement')}</button>
       </div>

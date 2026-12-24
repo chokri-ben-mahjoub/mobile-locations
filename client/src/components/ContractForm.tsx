@@ -38,7 +38,7 @@ export default function ContractForm({ contract, unit = '', onClose }: { contrac
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         save.mutate({
-          tenantName: data.get('tenantName'), unitNumber: data.get('unitNumber'), notes: data.get('notes'),
+          tenantName: data.get('tenantName'), unitNumber: data.get('unitNumber'), notes: data.get('notes'), phone: data.get('phone'),
           startDate: start, endDate: end, monthlyAmount: Number(data.get('monthlyAmount')),
           stegMeter: meters.steg, sonedeMeter: meters.sonede,
         });
@@ -51,6 +51,9 @@ export default function ContractForm({ contract, unit = '', onClose }: { contrac
           <label className="block"><span className="label">{t('Numéro de local (ex : A1-1)')}</span>
             <input className="input" name="unitNumber" dir="auto" maxLength={60} defaultValue={contract?.unitNumber ?? unit} required
               onChange={(e) => { if (!typed) setMeters(metersOf(e.target.value)); }} />
+          </label>
+          <label className="block sm:col-span-2"><span className="label">{t('Téléphone (WhatsApp)')}</span>
+            <input className="input" name="phone" type="tel" dir="ltr" autoComplete="off" maxLength={30} placeholder="98 123 456" defaultValue={contract?.phone} />
           </label>
           <label className="block"><span className="label">{t('Date de début')}</span>
             <input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
