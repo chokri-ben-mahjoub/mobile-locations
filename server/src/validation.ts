@@ -11,5 +11,8 @@ export const isoDate = z.iso.date('Date invalide.');
 export const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois invalide.').transform((m) => `${m}-01`);
 export const uuid = z.uuid('Identifiant invalide.');
 export const amount = z.number('Montant invalide.').min(0, 'Montant invalide.').max(99_999_999, 'Montant invalide.');
+/** Numéro tunisien à 8 chiffres, ou international avec + ou 00 ; vide s'il est inconnu. */
+export const phone = z.string().trim().max(30, 'Numéro de téléphone invalide.')
+  .refine((v) => !v || /^(\d{8}|(\+|00)[1-9]\d{7,14})$/.test(v.replace(/[\s().-]/g, '')), 'Numéro de téléphone invalide.');
 export const billType = z.enum(['steg', 'sonede'], 'Compteur invalide.');
 export const category = z.enum(['contrat', 'cin', 'etat_lieux', 'autre'], 'Type de document invalide.');

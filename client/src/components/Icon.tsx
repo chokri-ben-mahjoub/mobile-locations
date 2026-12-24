@@ -24,6 +24,8 @@ const paths = {
   moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
   edit: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
+  phone: 'M5 3h4l2 5-2.5 2a12 12 0 0 0 5.5 5.5l2-2.5 5 2v4c0 1-1 2-2 2A17 17 0 0 1 3 5c0-1 1-2 2-2Z',
+  chat: 'M4 20l1.3-4A8 8 0 1 1 8.5 19L4 20ZM9 10.5h6M9 13.5h4',
   alert: 'M12 3 2.5 20h19L12 3ZM12 10v4M12 17.2v.1',
 };
 export type IconName = keyof typeof paths;

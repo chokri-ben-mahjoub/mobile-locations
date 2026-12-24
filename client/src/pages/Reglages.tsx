@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { api } from '../api';
+import { api, type Settings } from '../api';
 import { useAuth } from '../auth';
 import ExportButton from '../components/ExportButton';
 import PasswordForm from '../components/PasswordForm';
@@ -11,9 +11,9 @@ import { useSettings } from '../queries';
 
 export default function Reglages() {
   const { user, signOut } = useAuth();
-  const { reminderLeadMonths } = useSettings();
+  const { reminderLeadMonths, ownerName } = useSettings();
   const save = useMutation({
-    mutationFn: (months: number) => api('/settings', { reminderLeadMonths: months }, 'PUT'),
+    mutationFn: (changes: Partial<Settings>) => api('/settings', changes, 'PUT'),
     onSuccess: () => toast(t('Réglages enregistrés.')),
   });
   return (
@@ -26,11 +26,22 @@ export default function Reglages() {
             <p className="mt-1 mb-4 text-sm text-muted">{t('Nombre de mois avant la fin d’un contrat à partir duquel il est signalé « Expire bientôt ».')}</p>
             <form key={reminderLeadMonths} className="flex items-end gap-2" onSubmit={(e) => {
               e.preventDefault();
-              save.mutate(Number(new FormData(e.currentTarget).get('months')));
+              save.mutate({ reminderLeadMonths: Number(new FormData(e.currentTarget).get('months')) });
             }}>
               <label className="block flex-1"><span className="label">{t('Délai (en mois)')}</span>
                 <input className="input" name="months" type="number" min={1} max={24} defaultValue={reminderLeadMonths} required />
               </label>
+              <button className="btn-primary" disabled={save.isPending}>{t('Enregistrer')}</button>
+            </form>
+          </section>
+          <section className="card">
+            <h2 className="text-lg font-extrabold">{t('Nom du propriétaire')}</h2>
+            <p className="mt-1 mb-4 text-sm text-muted">{t('Imprimé sur les quittances et ajouté à la fin des rappels WhatsApp.')}</p>
+            <form key={ownerName} className="flex items-end gap-2" onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate({ ownerName: String(new FormData(e.currentTarget).get('ownerName')) });
+            }}>
+              <input className="input flex-1" name="ownerName" dir="auto" maxLength={100} aria-label={t('Nom du propriétaire')} defaultValue={ownerName} />
               <button className="btn-primary" disabled={save.isPending}>{t('Enregistrer')}</button>
             </form>
           </section>

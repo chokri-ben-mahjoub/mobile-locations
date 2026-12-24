@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { ContractRow, Dashboard } from '../api';
 import ContractForm from '../components/ContractForm';
 import Icon from '../components/Icon';
+import Reminder from '../components/Reminder';
 import { toast } from '../components/Toast';
 import { Confirm, Empty, Loaded, Modal, PageTitle, Progress, Segmented, StatusBadge, Unit } from '../components/ui';
 import { days, daysUntil, fullDate, monthName, percent, period, plain, statuses, statusOf, today, type Status } from '../format';
@@ -106,6 +107,7 @@ export default function Contrats() {
   const [sort, setSort] = useState<Sort>('expiry');
   const [adding, setAdding] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const [reminding, setReminding] = useState<string | null>(null);
   const [reactivating, setReactivating] = useState<ContractRow | null>(null);
 
   return (
@@ -165,6 +167,7 @@ export default function Contrats() {
                       <li key={c.id} className="flex items-center gap-3 py-2.5">
                         <Unit>{c.unitNumber}</Unit>
                         <div className="min-w-0 flex-1"><p dir="auto" className="truncate font-bold">{c.tenantName}</p><p className="text-sm text-muted">{money(c.monthlyAmount)}</p></div>
+                        <button type="button" className="btn-ghost" aria-label={t('Rappel WhatsApp')} title={t('Rappel WhatsApp')} onClick={() => setReminding(c.id)}><Icon name="chat" className="size-4" /></button>
                         <button type="button" disabled={pending} className="btn-primary" onClick={() => collect(c)}>{t('Encaisser')}</button>
                       </li>
                     ))}
@@ -185,6 +188,7 @@ export default function Contrats() {
           </>
         );
       }}</Loaded>
+      {reminding && <Reminder id={reminding} onClose={() => setReminding(null)} />}
       {adding !== null && <ContractForm unit={adding} onClose={() => setAdding(null)} />}
     </>
   );

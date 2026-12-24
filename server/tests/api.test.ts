@@ -102,6 +102,19 @@ describe('contrats', () => {
     expect((await call('get', '/contracts/pas-un-id')).status).toBe(400);
   });
 
+  it('garde le téléphone du locataire et refuse un numéro invalide', async () => {
+    for (const phone of ['12', '98 123 45a', '0612345678']) expect((await call('post', '/contracts', contract({ phone }))).status, phone).toBe(400);
+    const id = await create({ phone: '98 123 456' });
+    const phoneOf = async () => (await call('get', `/contracts/${id}`)).body.phone;
+    expect((await call('put', `/contracts/${id}`, contract())).status).toBe(204);
+    expect(await phoneOf()).toBe('98 123 456');
+    expect((await call('put', `/contracts/${id}`, contract({ phone: '+33 6 12 34 56 78' }))).status).toBe(204);
+    expect(await phoneOf()).toBe('+33 6 12 34 56 78');
+    expect((await call('put', `/contracts/${id}`, contract({ phone: '' }))).status).toBe(204);
+    expect(await phoneOf()).toBe('');
+    await call('delete', `/contracts/${id}`);
+  });
+
   it('suit loyers et factures', async () => {
     const id = await create();
     for (let i = 0; i < 2; i += 1) {
@@ -155,10 +168,11 @@ describe('contrats', () => {
 });
 
 describe('réglages', () => {
-  it('modifie le délai de rappel', async () => {
+  it('modifie le délai de rappel et le nom du propriétaire séparément', async () => {
     expect((await call('put', '/settings', { reminderLeadMonths: 0 })).status).toBe(400);
     expect((await call('put', '/settings', { reminderLeadMonths: 3 })).status).toBe(204);
-    expect((await call('get', '/settings')).body).toEqual({ reminderLeadMonths: 3, currency: 'TND' });
+    expect((await call('put', '/settings', { ownerName: ' Ali Ben Salah ' })).status).toBe(204);
+    expect((await call('get', '/settings')).body).toEqual({ reminderLeadMonths: 3, currency: 'TND', ownerName: 'Ali Ben Salah' });
   });
 });
 

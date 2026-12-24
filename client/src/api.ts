@@ -7,7 +7,7 @@ export interface Session { accessToken: string; user: User }
 /** Dates en AAAA-MM-JJ, mois en AAAA-MM. `archived` : locataire sorti, local en attente. */
 export interface Contract {
   id: string; tenantName: string; unitNumber: string; startDate: string; endDate: string; monthlyAmount: number;
-  stegMeter: string | null; sonedeMeter: string | null; notes: string; archived: boolean; vacatedOn: string | null;
+  stegMeter: string | null; sonedeMeter: string | null; notes: string; phone: string; archived: boolean; vacatedOn: string | null;
 }
 /** Contrat de la liste, avec la date du dernier règlement de chaque poste. */
 export interface ContractRow extends Contract {
@@ -26,7 +26,7 @@ export interface Dashboard {
   months: { month: string; expected: number; collected: number }[];
   activeCount: number; monthlyTotal: number; unpaidIds: string[]; occupiedUnits: number; totalUnits: number; yearCollected: number;
 }
-export interface Settings { reminderLeadMonths: number; currency: string }
+export interface Settings { reminderLeadMonths: number; currency: string; ownerName: string }
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
