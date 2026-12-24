@@ -49,3 +49,12 @@ app.*.map.json
 
 # Firebase CLI deploy cache
 /.firebase/
+
+# API et interface web
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.cloud.example
+.vercel/

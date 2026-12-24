@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+.env*
+.git
+.claude
+android
+lib
+assets
+web
+test
+client
